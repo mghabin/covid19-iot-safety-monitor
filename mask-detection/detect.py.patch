@@ -1,0 +1,78 @@
+diff --git a/detect.py b/detect.py
+index 67916c6..d0b6f09 100644
+--- a/detect.py
++++ b/detect.py
+@@ -2,6 +2,10 @@ import argparse
+ import time
+ from pathlib import Path
+ 
++import os
++
++os.environ['KMP_DUPLICATE_LIB_OK']='True'
++
+ import cv2
+ import torch
+ import torch.backends.cudnn as cudnn
+@@ -14,6 +18,15 @@ from utils.plots import colors, plot_one_box
+ from utils.torch_utils import select_device, load_classifier, time_synchronized
+ 
+ 
++# import BlynkLib
++# BLYNK_AUTH = '<your-blynk-auth-token>'
++# # Initialize Blynk
++# blynk = BlynkLib.Blynk(BLYNK_AUTH)
++# NOTIFY_MSG = "['No Mask Detected' = '{Lime}']"
++# colors = {'#FF00FF': 'Magenta', '#00FF00': 'Lime'}
++
++
++
+ @torch.no_grad()
+ def detect(weights='yolov5s.pt',  # model.pt path(s)
+            source='data/images',  # file/dir/URL/glob, 0 for webcam
+@@ -39,6 +52,7 @@ def detect(weights='yolov5s.pt',  # model.pt path(s)
+            hide_conf=False,  # hide confidences
+            half=False,  # use FP16 half-precision inference
+            ):
++    # blynk.run()
+     save_img = not nosave and not source.endswith('.txt')  # save inference images
+     webcam = source.isnumeric() or source.endswith('.txt') or source.lower().startswith(
+         ('rtsp://', 'rtmp://', 'http://', 'https://'))
+@@ -119,6 +133,10 @@ def detect(weights='yolov5s.pt',  # model.pt path(s)
+                 for c in det[:, -1].unique():
+                     n = (det[:, -1] == c).sum()  # detections per class
+                     s += f"{n} {names[int(c)]}{'s' * (n > 1)}, "  # add to string
++                    # if names[int(c)] == 'NoMask':
++                    #     blynk.notify(NOTIFY_MSG)
++
++                    
+ 
+                 # Write results
+                 for *xyxy, conf, cls in reversed(det):
+@@ -138,6 +156,20 @@ def detect(weights='yolov5s.pt',  # model.pt path(s)
+             # Print time (inference + NMS)
+             print(f'{s}Done. ({t2 - t1:.3f}s)')
+ 
++            
++            # send notification to blynk app
++            # if names[c] == "NoMask":
++                # blynk.notify('Warning: No Mask Detected!!!')
++            
++            # print(s)
++            # send notification to blynk app
++            # if f'{names[c]}' == 'NoMask':
++            #     # blynk.notify('Warning: No Mask Detected!!!')
++            #     current_color = random.choice(list(colors.keys()))
++            #     blynk.notify(NOTIFY_MSG.format(colors[current_color]))
++
++
++
+             # Stream results
+             if view_img:
+                 cv2.imshow(str(p), im0)
+@@ -200,5 +232,5 @@ if __name__ == '__main__':
+     opt = parser.parse_args()
+     print(opt)
+     check_requirements(exclude=('tensorboard', 'thop'))
+-
++    
+     detect(**vars(opt))
